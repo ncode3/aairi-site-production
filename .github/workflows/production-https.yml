@@ -1,0 +1,59 @@
+name: Production HTTPS checks
+
+on:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+    - cron: '14 13 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-https.yml'
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [atlanta-robotics.org, www.atlanta-robotics.org]
+    name: Check ${{ matrix.host }}
+    env:
+      HOST: ${{ matrix.host }}
+      CHECK_EXPIRY: ${{ github.event.schedule != '8,23,38,53 * * * *' }}
+    steps:
+      - name: Check the public certificate and renewal window
+        if: env.CHECK_EXPIRY == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 20 openssl s_client -connect "$HOST:443" -servername "$HOST" \
+            -verify_hostname "$HOST" -verify_return_error -CApath /etc/ssl/certs \
+            </dev/null > "$RUNNER_TEMP/handshake"
+          openssl x509 -in "$RUNNER_TEMP/handshake" -out "$RUNNER_TEMP/leaf.pem"
+          openssl x509 -in "$RUNNER_TEMP/leaf.pem" -noout -dates
+          if ! openssl x509 -in "$RUNNER_TEMP/leaf.pem" -noout -checkend 3888000; then
+            echo "::error::$HOST certificate expires within 45 days. Check Front Door domain validation and renewal."
+            exit 1
+          fi
+
+      - name: Load the homepage with normal visitor TLS validation
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          result=$(curl --silent --show-error --fail --location --max-redirs 5 \
+            --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 20 \
+            --retry 1 --retry-delay 2 --output "$RUNNER_TEMP/homepage" \
+            --write-out '%{http_code} %{url_effective}' "https://$HOST/")
+          case "$result" in
+            '200 https://atlanta-robotics.org/'*|'200 https://www.atlanta-robotics.org/'*) ;;
+            *) echo "::error::Unexpected homepage response from $HOST ($result)"; exit 1 ;;
+          esac
+          if ! grep -Eiq 'Atlanta AI.{0,30}Robotics Initiative' "$RUNNER_TEMP/homepage"; then
+            echo "::error::Expected AARI content missing from $HOST"
+            exit 1
+          fi
