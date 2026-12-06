@@ -45,13 +45,23 @@ def videos(event):
         for video in event.get('videos', [])
     )
 
+def flyer(event, homepage=False):
+    flyer_data = event.get('flyer', {})
+    pdf = flyer_data.get('pdf')
+    if not pdf:
+        return ''
+    preview = flyer_data.get('preview')
+    image = (f'<img src="{escape(preview)}" alt="January 20 AI software hackathon flyer" '
+             'width="928" height="1200" loading="lazy" class="w-full rounded-xl">') if preview and not homepage else ''
+    return f'<a href="{escape(pdf)}" class="block mt-4 font-bold text-gold-300">{image}View flyer (PDF)</a>'
+
 def card(event, homepage=False):
     d = date.fromisoformat(event['date']).strftime('%b %d, %Y').replace(' 0', ' ')
     link = event.get('url') or f'events.html#event-{event["id"]}'
     return f'''<article id="event-{escape(event['id'])}" class="glass-panel rounded-3xl border border-white/10 p-6 scroll-mt-24">
 <p class="text-sm font-bold text-gold-300">{d}</p><p class="mt-1 text-xs text-slate-400">{escape(event_time(event))} · {escape(event['audience'])}</p>
 <h3 class="mt-4 text-xl font-bold">{escape(event['title'])}</h3><p class="mt-3 text-sm text-slate-300">{escape(event['description'])}</p><p class="mt-4 text-sm text-slate-400">{escape(event['location'])}</p>
-{'' if homepage else videos(event) + photos(event)}<a href="{escape(link)}" class="inline-block mt-5 font-bold text-gold-300">{escape(event.get('cta') or 'Event details')} →</a></article>'''
+{'' if homepage else videos(event) + photos(event)}{flyer(event, homepage)}<a href="{escape(link)}" class="inline-block mt-5 font-bold text-gold-300">{escape(event.get('cta') or 'Event details')} →</a></article>'''
 
 def render():
     events = sorted(json.loads((ROOT/'assets/data/events.json').read_text()), key=lambda e:e['date'])

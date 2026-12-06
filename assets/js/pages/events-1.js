@@ -34,6 +34,7 @@ const EVENT_DATA_URL = 'assets/data/events.json';
         <div class="mt-6 flex flex-col sm:flex-row xl:flex-col 2xl:flex-row gap-3">
           ${event.videos?.length || event.photos?.length ? `<a href="#event-${escapeHtml(event.id)}" class="rounded-xl bg-white px-4 py-3 text-center text-sm font-extrabold text-navy-950 hover:bg-slate-100">View event highlights</a>` : ''}
           ${event.url ? `<a href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-white px-4 py-3 text-center text-sm font-extrabold text-navy-950 hover:bg-slate-100">${escapeHtml(event.cta || 'Event details')}</a>` : ''}
+          ${event.flyer?.pdf ? `<a href="${escapeHtml(event.flyer.pdf)}" class="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white hover:border-gold-400/50">View flyer (PDF)</a>` : ''}
           <a href="${escapeHtml(calendarUrl(event))}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white hover:border-gold-400/50">Add to calendar</a>
         </div>`;
       lucide.createIcons();
@@ -77,9 +78,11 @@ const EVENT_DATA_URL = 'assets/data/events.json';
           <h3 class="mt-5 text-xl font-extrabold">${escapeHtml(event.title)}</h3>
           <p class="mt-3 text-sm leading-relaxed text-slate-300">${escapeHtml(event.description)}</p>
           <p class="mt-5 flex gap-2 text-sm text-slate-400"><i data-lucide="map-pin" class="mt-0.5 h-4 w-4 shrink-0"></i><span>${escapeHtml(event.location)}</span></p>
+          ${event.flyer?.pdf && event.flyer?.preview ? `<a href="${escapeHtml(event.flyer.pdf)}" class="mt-5 block"><img src="${escapeHtml(event.flyer.preview)}" alt="January 20 AI software hackathon flyer (PDF)" loading="lazy" width="928" height="1200" class="w-full rounded-xl"></a>` : ''}
           ${(event.videos || []).map(video => `<figure class="mt-5"><video controls playsinline preload="none" poster="${escapeHtml(video.poster)}" aria-label="${escapeHtml(video.caption)}" class="w-full rounded-xl"><source src="${escapeHtml(video.src)}" type="video/mp4"></video><figcaption class="mt-2 text-xs text-slate-400">${escapeHtml(video.caption)}</figcaption></figure>`).join('')}
           ${(event.photos || []).map(photo => `<figure class="mt-5"><a href="${escapeHtml(photo.src)}"><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" loading="lazy" class="w-full aspect-[4/3] object-cover rounded-xl"></a><figcaption class="mt-2 text-xs text-slate-400">${escapeHtml(photo.caption)}</figcaption></figure>`).join('')}
           ${event.url ? `<a href="${escapeHtml(event.url)}" class="block mt-5 font-bold text-gold-300">${escapeHtml(event.cta || 'Event details')} →</a>` : ''}
+          ${event.flyer?.pdf ? `<a href="${escapeHtml(event.flyer.pdf)}" class="block mt-3 font-bold text-gold-300">View flyer (PDF) →</a>` : ''}
           <button type="button" data-list-event-id="${escapeHtml(event.id)}" class="mt-6 text-sm font-extrabold text-gold-300 hover:text-gold-400">View event details →</button>
         </article>`).join('');
       target.querySelectorAll('[data-list-event-id]').forEach((button) => button.addEventListener('click', () => { const event = events.find((item) => item.id === button.dataset.listEventId); visibleMonth = easternDate(event.date); renderCalendar(); renderSelected(event); document.getElementById('calendar-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); }));

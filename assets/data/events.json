@@ -301,5 +301,24 @@
         "caption": "A Jetson Nano lab workstation"
       }
     ]
+  },
+  {
+    "id": "own-the-stack-ai-software-hackathon-2027-01-20",
+    "date": "2027-01-20",
+    "startTime": "15:30",
+    "endTime": "19:00",
+    "utcOffset": "-05:00",
+    "allDay": false,
+    "title": "Own the Stack: AI Software Hackathon",
+    "category": "Hackathon",
+    "audience": "College students",
+    "location": "Microsoft Atlantic Yards, 200 17th St NW, Atlanta, GA 30363",
+    "description": "Build and test an AI tool that turns product feedback into engineering tickets. Check-in at 3:30 p.m., kickoff at 4 p.m., team build at 4:30 p.m., demos at 6:15 p.m., and close at 7 p.m. Eastern. Bring a laptop. Food is provided. Register individually for building entry and parking instructions.",
+    "url": "https://form.jotform.com/263364834752060",
+    "cta": "Register for January 20",
+    "flyer": {
+      "pdf": "assets/events/aari-january-20-ai-software-hackathon.pdf",
+      "preview": "assets/events/aari-january-20-ai-software-hackathon.webp"
+    }
   }
 ]
