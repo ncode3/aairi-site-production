@@ -57,11 +57,14 @@ def flyer(event, homepage=False):
 
 def card(event, homepage=False):
     d = date.fromisoformat(event['date']).strftime('%b %d, %Y').replace(' 0', ' ')
-    link = event.get('url') or f'events.html#event-{event["id"]}'
+    event_anchor = f'events.html#event-{event["id"]}'
+    use_event_page = homepage and event.get('flyer')
+    link = event_anchor if use_event_page else event.get('url') or event_anchor
+    cta = 'Event details' if use_event_page else event.get('cta') or 'Event details'
     return f'''<article id="event-{escape(event['id'])}" class="glass-panel rounded-3xl border border-white/10 p-6 scroll-mt-24">
 <p class="text-sm font-bold text-gold-300">{d}</p><p class="mt-1 text-xs text-slate-400">{escape(event_time(event))} · {escape(event['audience'])}</p>
 <h3 class="mt-4 text-xl font-bold">{escape(event['title'])}</h3><p class="mt-3 text-sm text-slate-300">{escape(event['description'])}</p><p class="mt-4 text-sm text-slate-400">{escape(event['location'])}</p>
-{'' if homepage else videos(event) + photos(event)}{flyer(event, homepage)}<a href="{escape(link)}" class="inline-block mt-5 font-bold text-gold-300">{escape(event.get('cta') or 'Event details')} →</a></article>'''
+{'' if homepage else videos(event) + photos(event)}{flyer(event, homepage)}<a href="{escape(link)}" class="inline-block mt-5 font-bold text-gold-300">{escape(cta)} →</a></article>'''
 
 def render():
     events = sorted(json.loads((ROOT/'assets/data/events.json').read_text()), key=lambda e:e['date'])
