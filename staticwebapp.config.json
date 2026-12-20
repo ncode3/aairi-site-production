@@ -5,11 +5,6 @@
       "rewrite": "/warehouse.html"
     },
     {
-      "route": "/warehouse/",
-      "redirect": "/warehouse",
-      "statusCode": 301
-    },
-    {
       "route": "/apply",
       "rewrite": "/apply.html"
     },

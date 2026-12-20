@@ -10,7 +10,9 @@ test('warehouse simulates the same shift on mobile and desktop', async ({page}) 
   page.on('request', request => {
     if (/\.mp4$/.test(request.url())) videos.push(request.url());
   });
-  const target = site.routes.find(r => r.route === '/warehouse').rewrite;
+  const labRoutes = site.routes.filter(r => r.route.replace(/\/+$/, '') === '/warehouse');
+  expect(labRoutes).toEqual([{ route: '/warehouse', rewrite: '/warehouse.html' }]);
+  const target = labRoutes[0].rewrite;
   // Match Azure's route and script policy on the plain static CI server.
   await page.route('**/warehouse', async route => {
     const response = await page.request.get(new URL(target, route.request().url()).href);
