@@ -1,6 +1,10 @@
 {
   "routes": [
     {
+      "route": "/warehouse",
+      "rewrite": "/warehouse.html"
+    },
+    {
       "route": "/apply",
       "rewrite": "/apply.html"
     },

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="/">
+<title>Warehouse fleet lab | Atlanta AI &amp; Robotics Initiative</title>
+<meta name="description" content="Can 10 robots beat 14? Run 240 simulated orders through a two-floor warehouse. Try a new dispatch rule, close an aisle or take a robot offline.">
+<link rel="canonical" href="https://atlanta-robotics.org/warehouse">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can 10 robots beat 14? | AARI Warehouse Fleet Lab">
+<meta property="og:description" content="Test a fleet of robots with 240 simulated orders. Can you get 95% back to packing within ten minutes?">
+<meta property="og:site_name" content="Atlanta AI &amp; Robotics Initiative">
+<meta property="og:url" content="https://atlanta-robotics.org/warehouse">
+<meta property="og:image" content="https://atlanta-robotics.org/assets/warehouse/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mobile robots at work in AARI’s simulated warehouse">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102337">
+<link rel="icon" type="image/png" href="images/header-logo.png">
+<link rel="stylesheet" href="assets/css/pages/warehouse.css">
+<script defer src="assets/warehouse/engine.js"></script>
+<script defer src="assets/warehouse/scene.js"></script>
+<script defer src="assets/warehouse/lab.js"></script>
+</head>
+<body>
+<header><div class="wrap top"><a href="/" class="mark" aria-label="AARI home"><svg width="37" height="28" viewBox="0 0 37 28" aria-hidden="true"><path d="M0 28 14 0H23L9 28Z" fill="#102337"/><path d="M13 28 25 4 37 28H28L25 21 22 28Z" fill="#214dd6"/></svg>AARI</a><div class="brand">OWN THE STACK</div>
+<nav aria-label="Lab sections"><button data-tab="sim" aria-pressed="true">Simulator</button><button data-tab="tests">Fleet tests</button><button data-tab="model">Model inputs</button></nav>
+<button class="outline" id="reset" title="Reset the simulator to the original shift"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 8"/></svg>Reset</button></div></header>
+<main class="wrap">
+<section id="sim">
+<div class="heading"><div><h1>Warehouse fleet lab</h1><p>Can your robots get <b>95%</b> of orders back to packing within <b>10 minutes</b> at <b>60 orders an hour</b>?</p></div><div class="actions">
+<button id="demo" class="outline" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 2 18 10 4 18Z"/></svg>Watch 30s demo</button>
+<button id="share" class="primary"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Share lab</button>
+</div></div>
+<div id="manual" hidden><label for="shareurl">Copy this link</label> <input id="shareurl" type="url" readonly value="https://atlanta-robotics.org/warehouse"></div>
+<div class="grid">
+<article class="card view">
+<div class="stage">
+<div class="floors choice" role="group" aria-label="View warehouse floor"><button id="ground" data-floor="0" aria-pressed="true">Ground <small id="n0"></small></button><button id="upper" data-floor="1">Upper <small id="n1"></small></button></div>
+<button class="floatBtn" id="expand" title="Enlarge replay" aria-label="Enlarge replay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+<canvas id="scene" role="img" aria-label="Simulated warehouse with six aisles, packing stations, an elevator and mobile robots. Use the robot selector to follow an individual robot."></canvas>
+<button class="seed" data-go="model" id="seedlink">Simulated shift</button><div class="legend"><i></i>Active<i></i>Idle<i></i>Charging</div><span id="notice" aria-live="polite"></span>
+</div>
+<div class="playback">
+<button id="play" class="play" aria-label="Play replay"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><path d="M5 3 17 10 5 17Z"/></svg></button>
+<output id="clock">02:02:00</output>
+<input type="range" aria-label="Shift time" min="0" max="14400" value="7320" id="scrub">
+<select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="8">8×</option><option value="24" selected>24×</option><option value="60">60×</option><option value="120">120×</option></select>
+</div>
+<div class="track"><select id="follow" aria-label="Track a robot"></select><span id="tracking">Choose a robot to follow its route.</span></div>
+</article>
+<aside class="card settings">
+<div aria-live="polite" class="scores"><div><div class="eyebrow">On time <span class="pill" id="status"></span></div><div class="number" id="score"></div><div id="fraction"></div></div>
+<div class="kpis"><div><span>95th percentile</span><b id="p95"></b></div><div><span>Packed per hour</span><b id="through"></b></div></div></div>
+<div class="controls">
+<div class="row"><label for="size">Fleet size</label><div class="step"><button id="smaller" aria-label="Remove a robot">−</button><output id="size">10</output><button id="larger" aria-label="Add a robot">+</button></div></div>
+<div class="field"><span>Aisle traffic</span><div class="choice" role="group" aria-label="Aisle traffic"><button data-loop="0">Two-way</button><button data-loop="1">One-way</button></div></div>
+<div class="field"><span>Dispatch</span><div class="choice" role="group" aria-label="Robot dispatch"><button data-rule="0">Nearest idle</button><button data-rule="1">Longest idle</button></div></div>
+<div class="row"><label for="blocked">Aisle closure</label><select id="blocked"><option value="-1">All open</option><option value="0">Close A</option><option value="1">Close B</option><option value="2">Close C</option><option value="3">Close D</option><option value="4">Close E</option><option value="5">Close F</option></select></div>
+<div class="row"><label for="offline">Take one robot offline</label><input type="checkbox" role="switch" id="offline"></div>
+</div>
+<button class="primary full" data-go="tests">Compare all fleets <span aria-hidden="true">→</span></button>
+</aside>
+</div>
+<div class="lower">
+<section class="card section">
+<div class="row"><h2>Which floor ran late?</h2><button id="trace" class="link">Trace slowest order ↗</button></div>
+<div id="late"></div>
+<div class="trace" id="orderPanel" hidden><div class="row"><label for="order">Order breakdown</label><select id="order"></select></div><div id="orderStats"></div><button class="outline" id="ride">Replay this order →</button></div>
+</section>
+<section class="card section"><h2>What if a robot goes offline?</h2><div id="outage"></div><p class="help">Both runs use the same order list. The outage lasts the entire shift, including warm-up.</p></section>
+</div>
+</section>
+<section id="tests" hidden>
+<div class="heading"><div><h1>Fleet tests</h1><p>Same 240 orders. Four policies. Select a result to replay it.</p></div><button class="outline" data-dl="matrix">Export results ↓</button></div>
+<div class="testgrid">
+<section class="card section"><div class="row"><h2>On-time share</h2><span class="pill good">Pass ≥ 95%</span></div>
+<p class="help" id="matrixNote"></p>
+<table id="matrix"><thead><tr><th rowspan="2">Active<br>robots</th><th colspan="2">Two-way aisles</th><th colspan="2">One-way aisles</th></tr><tr><th>Nearest</th><th>Longest</th><th>Nearest</th><th>Longest</th></tr></thead><tbody id="cells"></tbody></table>
+<button class="link" id="allRows">Show all 16 sizes</button>
+</section>
+<div class="stack">
+<section class="card section result"><div class="eyebrow">Smallest passing fleet</div><div class="big" id="minFleet"></div><p id="minInfo"></p><button class="primary" id="trymin">Replay minimum →</button></section>
+<section class="card section"><h2>Does the result hold up?</h2><p id="stressIntro" class="help"></p>
+<div id="stress"></div><button class="outline" id="stressStart">Test 20 shifts</button><button class="link" id="stressDown" data-dl="stress" hidden>Export shifts ↓</button></section>
+<section class="card section"><h2>Buy another robot?</h2><p id="trade" class="help"></p>
+<div class="costs"><label>Rule change ($)<input id="rulePrice" type="number" min="0" max="1000000000" placeholder="Enter cost"></label><label>Extra robot ($)<input id="botPrice" type="number" min="0" max="1000000000" placeholder="Enter cost"></label></div><p class="help" id="costSummary">Use the same time horizon for both estimates.</p></section>
+</div></div>
+</section>
+<section id="model" hidden>
+<div class="heading"><div><h1>Model inputs</h1><p>Start with the classroom assumptions. Replace them with measured timings as you collect evidence.</p></div></div>
+<div class="testgrid">
+<div class="stack">
+<section class="card section">
+<h2>Calibrate the shift</h2>
+<p class="help">For a quick sensitivity test, raise the half-aisle time by one second. Predict how the minimum fleet will change before you rerun. All driving times scale with this value.</p>
+<form id="apply">
+<div class="inputs">
+<label>Half-aisle travel (s)<input required type="number" min="3" max="90" step=".1" id="leg"></label>
+<label>Mean pick per bin (s)<input required type="number" min="5" max="240" step=".1" id="pick"></label>
+<label>Lift per crossing (s)<input required type="number" min="1" max="180" step=".1" id="lift"></label>
+<label>Order seed<input required type="number" min="1" max="999999" step="1" id="seed"></label></div>
+<div class="row"><button class="primary" type="submit">Run fleet tests →</button><button class="link" type="button" id="inc">+1 second of travel</button></div>
+</form>
+</section>
+<section class="card section"><h2>Take it to the lab</h2><ol><li>Time a straight MBot run over a marked distance. Use the same route scale when estimating half-aisle time. Separate stops from motion.</li><li>Log every trial, including failures and interventions. Calibrate on one group of trials and compare both predictions on fresh runs.</li><li>Choose an aisle to close. Write down which orders you think will be late. Run the shift, inspect a late order and defend one change.</li></ol></section>
+</div>
+<section class="card section notes">
+<h2>How the model works</h2>
+<details open><summary>Demand and scoring</summary><p>Each hour has 60 uniformly timed releases. After a one-hour warm-up, 240 orders arrive over four hours. Each order visits two distinct requested aisles on the same floor. Each has a 25% chance of going upstairs. A seed recreates the order list.</p><p>The ten-minute clock runs from release through unloading at packing. The model follows late orders past shift end. Pass means at least 228 of 240 on time. The 95th percentile is the 228th fastest time. Packed per hour counts finished packs in the four-hour window, including any warm-up orders completed then.</p></details>
+<details><summary>Routes and dispatch</summary><p>Orders queue in release order. Three ground docks serve aisle pairs A/B, C/D and E/F. A robot travels from its last dock to the first pick’s loading dock and returns to the second pick’s packing dock. Nearest idle minimizes empty driving to loading, breaking ties by longest wait. Longest idle ignores that distance.</p><p>Shortest paths use free-flow times. Cross-aisle segments cost 55% of a half-aisle, dock links 42%. One-way pick aisles alternate direction with two-way cross aisles. Closures reroute both floors for the whole shift. Stock moves to the next letter, wrapping F to A. The original docks are retained.</p></details>
+<details><summary>Queues and service times</summary><p>Each lane segment, junction, pick bay, loading point and unloading point serves one robot at a time in arrival order. Junctions take 2 seconds. Loading takes 18–28 seconds, unloading 16–26. Pick duration varies uniformly by ±22%. The shared lift serves one crossing at a time. Crossing time includes allowance for repositioning.</p><p>Two packing workers take 42–69 seconds per order after unloading. Robots are free at handoff unless due for a 105-second charge after every fifth trip. Two charging ports serve the docks. The outage removes the last robot before warm-up.</p></details>
+<details><summary>Reading the CSV files</summary><p>Orders and events describe the run selected in Simulator. In the event log, time zero is the first scored hour. Warm-up IDs run from −59 through 0. Nodes 0–5 are the front junctions from A to F, 6–11 are pick bays, 12–17 are rear junctions and 18–20 are loading docks. Node 5 connects to the lift. Resource names use floor indices 0 and 1 for ground and upper.</p><p>Fleet tests exports 64 rows covering all sizes and policies. The repeated-shift export covers 16 sizes across 20 order seeds for the selected policy.</p></details>
+<details><summary>What this can establish</summary><p>This is a discrete-event simulation with illustrative inputs. It models resource queues. The animation shows interpolated positions, with waiting robots grouped at nodes. It omits collision physics, sensing errors, breakdowns during a run, lift position and detailed battery dynamics.</p><p>Use repeated shifts to see sensitivity to the orders. Field validation requires measured robot and facility data. After the page loads, the model runs on your device. It does not connect to robots. The optional video streams when you open it.</p></details>
+</section>
+</div>
+</section>
+<footer><div><b>AARI</b> &nbsp; / &nbsp; Simulated data &nbsp; · &nbsp; <span id="runLabel"></span></div><div><button class="link" data-dl="orders">Orders CSV ↓</button><button class="link" data-dl="events">Event log CSV ↓</button></div></footer>
+</main>
+<noscript>Enable JavaScript to run the simulation, or <a href="assets/video/warehouse-challenge.mp4">watch the 30-second demo</a>.</noscript>
+<dialog id="clip" aria-labelledby="clipTitle">
+<div class="row"><h2 id="clipTitle">Can 10 robots beat 14?</h2>
+<button id="closevideo" class="outline" aria-label="Close demo">Close</button></div>
+<video id="movie" controls playsinline preload="none" width="864" height="1080" data-src="assets/video/warehouse-challenge.mp4" aria-label="Fleet challenge, a 30-second simulation with music and on-screen text"></video>
+<div class="row filmfoot"><a href="assets/video/warehouse-challenge.mp4">Open video</a><button class="link" id="readFilm" aria-expanded="false" aria-controls="filmtext">Read summary</button></div>
+<p id="filmtext" hidden>The trial simulates 240 orders at 60 an hour with two picks per order. Fourteen robots using longest-idle dispatch return 223 in time. Ten using nearest-idle dispatch return 228, meeting the 95% target. All 12 late orders in that run use the upper floor. Across 20 simulated shifts with nearest-idle dispatch, 10 robots pass 16 times, 11 pass 19 times and 12 pass every time. Changing the assumed half-aisle time from 18 to 19 seconds scales the driving times and raises the minimum for the original shift from 10 to 12.</p>
+</dialog>
+<div role="status" id="notify" hidden></div>
+</body></html>
