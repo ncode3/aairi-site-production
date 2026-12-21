@@ -16,3 +16,6 @@ local.settings.json
 *.tfstate*
 .terraform/
 .pulumi/
+
+# Staged by scripts/build_static_site.py for the Azure Functions package
+/api/warehouse-learning/engine.js
