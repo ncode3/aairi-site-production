@@ -68,3 +68,39 @@ test('homepage stays readable while the icon library is stalled', async ({ page 
   await page.waitForLoadState('domcontentloaded');
   await expectTeachingStack(page);
 });
+
+test('Robotics discovery leads to the on-demand warehouse demo and simulator', async ({ page }) => {
+  await page.goto('/#programs');
+  const robotics = page.locator('#programs article').filter({ hasText: 'Robotics discovery' });
+  await robotics.getByRole('link', { name: /Watch the 90-second demo/ }).click();
+  await expect(page).toHaveURL(/#autonomous-navigation$/);
+  const demo = page.locator('#autonomous-navigation');
+  const video = demo.locator('video');
+  await expect(video).toBeInViewport();
+  await expect(video).toHaveAttribute('poster', 'assets/warehouse/walkthrough-poster.jpg');
+  await expect(video.locator('source')).toHaveAttribute('src', 'assets/warehouse/walkthrough-90s.mp4');
+  await expect(video).toHaveJSProperty('preload', 'none');
+  await expect(video).toHaveJSProperty('playsInline', true);
+  await expect(video).toHaveJSProperty('autoplay', false);
+  await expect(demo.getByRole('link', { name: 'Try the warehouse simulator' })).toHaveAttribute('href', '/warehouse');
+  await expect(demo.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute('href', 'https://youtu.be/stNPo3DddWY');
+  expect(await demo.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  const play = demo.getByRole('button', { name: 'Play the 90-second warehouse demo' });
+  await play.click();
+  await expect(play).toBeHidden();
+  await expect(video).toHaveJSProperty('controls', true);
+  if (await video.evaluate(el => el.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"'))) {
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0);
+    expect(await video.evaluate(el => el.duration)).toBeCloseTo(90, 1);
+  }
+});
+
+test('warehouse demo points to YouTube if the local MP4 is unavailable', async ({ page }) => {
+  await page.route('**/assets/warehouse/walkthrough-90s.mp4', route => route.abort());
+  await page.goto('/#autonomous-navigation');
+  const demo = page.locator('#autonomous-navigation');
+  await demo.getByRole('button', { name: 'Play the 90-second warehouse demo' }).click();
+  await expect(demo.getByRole('status')).toBeVisible();
+  await expect(demo.getByRole('link', { name: 'Watch on YouTube' })).toBeVisible();
+});

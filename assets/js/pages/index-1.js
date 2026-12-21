@@ -1,5 +1,26 @@
 window.lucide?.createIcons();
 
+        // Keep native controls if the page script is unavailable or playback has already started.
+        const warehouseDemo = document.getElementById('warehouse-demo');
+        const playWarehouseDemo = document.getElementById('play-warehouse-demo');
+        const warehouseError = document.getElementById('warehouse-demo-error');
+        if (warehouseDemo && playWarehouseDemo && warehouseError && warehouseDemo.paused && !warehouseDemo.currentTime) {
+            const showFallback = () => { warehouseError.hidden = false; };
+            // A failed <source> may leave play() pending. Capture its non-bubbling error.
+            warehouseDemo.addEventListener('error', showFallback, true);
+            warehouseDemo.addEventListener('playing', () => { warehouseError.hidden = true; });
+            playWarehouseDemo.addEventListener('click', () => {
+                playWarehouseDemo.hidden = true;
+                warehouseDemo.controls = true;
+                warehouseDemo.focus({ preventScroll: true });
+                warehouseDemo.play().catch(error => {
+                    if (error.name !== 'AbortError') showFallback();
+                });
+            }, { once: true });
+            warehouseDemo.controls = false;
+            playWarehouseDemo.hidden = false;
+        }
+
         const mobileToggle = document.getElementById('mobile-toggle');
         const mobileMenu = document.getElementById('mobile-menu');
         mobileToggle?.addEventListener('click', () => {
