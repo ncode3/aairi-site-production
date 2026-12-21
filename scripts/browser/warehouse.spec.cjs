@@ -110,21 +110,16 @@ test('both warehouse MP4 downloads save the original video bytes', async ({page}
     ['90s walkthrough', '/warehouse/download-walkthrough.mp4', '/assets/warehouse/walkthrough-90s.mp4', 'AARI_Warehouse_Walkthrough.mp4'],
     ['30s demo', '/warehouse/download-demo.mp4', '/assets/video/warehouse-challenge.mp4', 'AARI_Fleet_Challenge.mp4'],
   ];
-  // The local static server does not implement Azure route rewrites.
-  for (const [, path, asset, file] of downloads) {
-    const route = site.routes.find(r => r.route === path);
-    expect(route.rewrite).toBe(asset);
-    expect(route.headers['Content-Disposition']).toBe(`attachment; filename="${file}"`);
-    await page.route('**' + path, async request => {
-      const response = await page.request.get(asset);
-      await request.fulfill({response, headers: {...response.headers(), ...route.headers}});
-    });
-  }
+  // Shareable downloads use Azure's attachment routes. The player also works
+  // on a plain static host via the same-origin download attribute.
   await page.goto('/warehouse.html');
   await page.locator('#demo').click();
   for (const [name, path, asset, file] of downloads) {
     const link = page.getByRole('link', {name: 'Download ' + name + ' as MP4'});
-    await expect(link).toHaveAttribute('href', path);
+    const route = site.routes.find(r => r.route === path);
+    expect(route.rewrite).toBe(asset);
+    expect(route.headers['Content-Disposition']).toBe(`attachment; filename="${file}"`);
+    await expect(link).toHaveAttribute('href', asset.slice(1));
     await expect(link).toHaveAttribute('download', file);
     const ready = page.waitForEvent('download');
     await link.click();
