@@ -41,14 +41,19 @@ function setResult(){
  $('scrub').max=Math.max(Lab.end,Math.ceil(Math.max(...sample.map(o=>o.arrive))));
  time=Math.min(time,Lab.end);$('scrub').value=time;
  for(let key of ['leg','pick','lift','seed'])$(key).value=cfg[key];
- dirty=true;resize=true;
+ dirty=true;resize=true;learningChanged();
 }
 function band(left,right,num,passed){
  return '<div class="band"><div class="row"><b>'+left+'</b><span>'+right+'</span></div><div class="bar"><div class="'+(passed?'pass':'')+'" style="width:'+num+'%"></div></div></div>'
 }
 function changeTab(key){
  if(key!=='sim'){pause();enlarge(false)}
- tab=key;press('tab',key);for(let t of ['sim','tests','model'])$(t).hidden=key!==t;
+ tab=key;press('tab',key);for(let t of ['sim','tests','model','learning'])$(t).hidden=key!==t;
+ if(key==='learning'){
+  const fragment=offline?'#learning-outage':'#learning';
+  if(location.hash!==fragment)history.replaceState(null,'',location.pathname+location.search+fragment);
+  loadModel(false)
+ }else if(location.hash.startsWith('#learning'))history.replaceState(null,'',location.pathname+location.search);
  if(key==='tests')tests();
  if(key==='sim'){resize=true;dirty=true}
  window.scrollTo(0,0)
@@ -64,7 +69,7 @@ $('larger').onclick=()=>{if(n<16){n++;setResult()}};
 $('smaller').onclick=()=>{if(n>1+offline){n--;setResult()}};
 $('blocked').onchange=e=>{cfg.closed=+e.target.value;recalc()};
 $('offline').onchange=e=>{offline=+e.target.checked;setResult()};
-$('reset').onclick=()=>{cfg={...Lab.def};p=0;n=10;f=0;offline=0;time=7320;full=false;$('speed').value=24;
+$('reset').onclick=()=>{clearTimeout(autoTimer);$('autoTrain').checked=false;lastSetup='';cfg={...Lab.def};p=0;n=10;f=0;offline=0;time=7320;full=false;$('speed').value=24;
  $('rulePrice').value=$('botPrice').value='';enlarge(false);recalc();changeTab('sim')};
 $('apply').onsubmit=e=>{e.preventDefault();for(let k of ['leg','lift','pick','seed'])cfg[k]=+$(k).value;recalc();changeTab('tests')};
 $('inc').onclick=()=>{$('leg').value=Math.min(90,Math.round((Number($('leg').value)+1)*10)/10);$('leg').focus()};
@@ -262,7 +267,111 @@ $('readFilm').onclick=()=>{
  if(!info.hidden)info.scrollIntoView({block:'nearest'})
 };
 
+// Shared Q-learning is separate from the reproducible, local fleet comparisons.
+const trainingURL='/api/warehouse-learning';
+let requestID=0, lastSetup='', autoTimer, nextActive=null;
+const standard=()=>[18,19].includes(cfg.leg)&&cfg.pick===60&&cfg.lift===30;
+const scenario=()=>({n,offline,loop:p>>1,rule:p%2,closed:cfg.closed,leg:cfg.leg});
+const profile=()=>Object.values(scenario()).join('.');
+const autoOn=()=>$('autoTrain').checked;
+function learningStatus(line,error=false){
+ str('trainingStatus',line);
+ $('trainingStatus').dataset.error=String(error);
+ if(autoOn())str('learnLink',line+' →')
+}
+function learningChanged(){
+ const setup=JSON.stringify([n,offline,p,cfg]);
+ if(lastSetup===setup)return;
+ lastSetup=setup;requestID++;clearTimeout(autoTimer);
+ $('evidence').hidden=$('tryPlan').hidden=true;nextActive=null;
+ $('train').disabled=!standard();$('refreshModel').disabled=!standard();
+ $('toggleOutage').disabled=n<=1;
+ str('toggleOutage',offline?'Restore robot':'Test an outage');
+ str('trainingShift',active()+' active · '+result.ok+' of 240 on time');
+ str('trainingConfig',policy(p)+' · '+closedLabel()+' · '+offline+' offline · '+cfg.leg+'s travel · Seed '+cfg.seed);
+ str('nextPlan',standard()?'Checking for a plan…':'Local shift only');
+ str('planDetail',standard()?'':'Shared training uses 18 or 19 seconds of travel, 60 seconds per pick and 30 seconds per lift. Set these under Model inputs or reset the lab.');
+ if(autoOn()&&standard()){
+  learningStatus('Automatic training queued');
+  autoTimer=setTimeout(()=>loadModel(true),2500)
+ }else{
+  learningStatus(standard()?'':'Custom timings stay on this device.');
+  if(!autoOn())str('learnLink','Train the fleet with this shift →')
+ }
+}
+function showPlan(data,saved){
+ const r=data.report;
+ $('evidence').hidden=$('tryPlan').hidden=!r;
+ if(!r){
+  str('nextPlan','Start with '+active()+' active');
+  str('planDetail','There is no saved plan for this setup yet. Train once to compare three fleet decisions with keeping the current size.');
+  learningStatus('Ready for the first round.');
+  return;
+ }
+ const words={promoted:'A new plan earned a higher reward.',retained:'The previous plan still leads.',baseline:'The fixed fleet stays in place.'};
+ str('nextPlan',r.selected.plan.join(' → '));
+ str('planDetail',words[r.decision]+' Each number is the active fleet for one shift.'+(offline?' The outage stays in effect. Extra active robots require spares.':''));
+ nextActive=r.selected.plan[0];
+ str('tryPlan','Replay with '+nextActive+' active →');
+ str('trainingCount','Round '+data.round+' · '+data.samples+' training shifts');
+ str('holdout','Both plans used the same '+r.shifts+' new shifts ('+r.orders.toLocaleString('en-US')+' orders). A shift passes at 95% on time.');
+ for(const [prefix,row] of [['fixed',r.baseline],['plan',r.selected]]){
+  str(prefix+'Pass',row.passes+' / '+r.shifts);
+  str(prefix+'OnTime',fmt(100*row.onTime/r.orders));
+  str(prefix+'Fleet',(row.plan.reduce((a,b)=>a+b,0)/row.plan.length).toFixed(1));
+  str(prefix+'Points',row.points.toFixed(2))
+ }
+ const {shifts,passes,onTime}=r.shared;
+ str('sharedCount','For this setup, Azure replayed '+shifts+' contributed order '+(shifts===1?'list':'lists')+' and generated '+(data.samples-shifts)+' additional training shifts. The contributed runs passed '+passes+' of '+shifts+' times, with '+onTime+' of '+(240*shifts)+' orders on time. Recent duplicate seeds count once. Test orders stay separate.');
+ const diff=r.selected.onTime-r.baseline.onTime;
+ str('candidateResult','Q-learning proposed '+r.candidate.plan.join(' → ')+'. '+(diff?'The selected plan delivered '+diff+' more orders on time.':'The selected and fixed fleets delivered the same number of orders on time.'));
+ learningStatus((saved?'Saved to Azure':'Loaded from Azure')+' · Round '+data.round);
+}
+async function loadModel(write){
+ if(!standard())return;
+ const id=++requestID, wanted=profile();
+ if(write)clearTimeout(autoTimer);
+ $('train').disabled=$('refreshModel').disabled=$('tryPlan').disabled=true;
+ learningStatus(write?'Training and testing on new orders…':'Reading shared results…');
+ try{
+  const options={credentials:'omit',cache:'no-store',referrerPolicy:'strict-origin',signal:AbortSignal.timeout(20000)};
+  if(write)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json','X-AARI-Training':'fleet-v1'},body:JSON.stringify({...scenario(),seed:cfg.seed})});
+  const res=await fetch(trainingURL+(write?'':'?profile='+wanted),options);
+  if(!res.ok)throw Error(String(res.status));
+  const data=await res.json();
+  if(data.profile!==wanted||data.version!=='fleetV1'||!Number.isInteger(data.round)||(write&&!data.report))throw Error('version');
+  if(id===requestID)showPlan(data,write)
+ }catch(err){
+  if(id!==requestID)return;
+  $('evidence').hidden=$('tryPlan').hidden=true;nextActive=null;
+  const busy=['409','429'].includes(err.message);
+  str('nextPlan',busy?'Training in progress':'Shared results unavailable');
+  str('planDetail',busy?'Wait a few seconds and reload the saved results.':'You can still run the simulator and compare fleets on this device.');
+  learningStatus(write?'Save unconfirmed. Reload before trying again.':'Could not load the shared plan.',true)
+ }finally{
+  if(id===requestID)$('train').disabled=$('refreshModel').disabled=$('tryPlan').disabled=false
+ }
+}
+$('train').onclick=()=>loadModel(true);
+$('refreshModel').onclick=()=>loadModel(false);
+$('toggleOutage').onclick=()=>{
+ offline=1-offline;setResult();changeTab('learning')
+};
+$('autoTrain').checked=false;
+$('autoTrain').onchange=()=>{
+ clearTimeout(autoTimer);
+ str('learnLink',autoOn()?'Automatic training on · See results →':'Train the fleet with this shift →');
+ learningStatus(autoOn()?'Automatic training on for future standard shifts.':'Automatic training off.')
+};
+$('tryPlan').onclick=()=>{
+ if(nextActive===null)return;
+ n=nextActive+offline;setResult();changeTab('sim')
+};
+
 new ResizeObserver(()=>{resize=true;dirty=true}).observe(canvas);
-recalc();requestAnimationFrame(frame);
+if(location.hash==='#learning-outage')offline=1;
+recalc();
+if(['#learning','#learning-outage'].includes(location.hash))changeTab('learning');
+requestAnimationFrame(frame);
 document.fonts.ready.then(()=>{scenes=[];dirty=true});
 })();

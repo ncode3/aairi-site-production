@@ -17,6 +17,10 @@ def build():
         shutil.copy2(source, DESTINATION / source.name)
     for name in ("assets", "images"):
         shutil.copytree(ROOT / name, DESTINATION / name)
+    # The managed Functions package is deployed separately from public assets.
+    learner = ROOT / "api" / "warehouse-learning"
+    if learner.is_dir():
+        shutil.copy2(ROOT / "assets" / "warehouse" / "engine.js", learner / "engine.js")
     print(f"Staged {sum(p.is_file() for p in DESTINATION.rglob('*'))} public files in dist")
 
 

@@ -25,7 +25,7 @@
 </head>
 <body>
 <header><div class="wrap top"><a href="/" class="mark" aria-label="AARI home"><svg width="37" height="28" viewBox="0 0 37 28" aria-hidden="true"><path d="M0 28 14 0H23L9 28Z" fill="#102337"/><path d="M13 28 25 4 37 28H28L25 21 22 28Z" fill="#214dd6"/></svg>AARI</a><div class="brand">OWN THE STACK</div>
-<nav aria-label="Lab sections"><button data-tab="sim" aria-pressed="true">Simulator</button><button data-tab="tests">Fleet tests</button><button data-tab="model">Model inputs</button></nav>
+<nav aria-label="Lab sections"><button data-tab="sim" aria-pressed="true">Simulator</button><button data-tab="tests">Fleet tests</button><button data-tab="model">Model inputs</button><button data-tab="learning">Learning</button></nav>
 <button class="outline" id="reset" title="Reset the simulator to the original shift"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 8"/></svg>Reset</button></div></header>
 <main class="wrap">
 <section id="sim">
@@ -61,6 +61,7 @@
 <div class="row"><label for="offline">Take one robot offline</label><input type="checkbox" role="switch" id="offline"></div>
 </div>
 <button class="primary full" data-go="tests">Compare all fleets <span aria-hidden="true">→</span></button>
+<button class="link" data-go="learning" id="learnLink">Train the fleet with this shift →</button>
 </aside>
 </div>
 <div class="lower">
@@ -112,8 +113,53 @@
 <details><summary>Routes and dispatch</summary><p>Orders queue in release order. Three ground docks serve aisle pairs A/B, C/D and E/F. A robot travels from its last dock to the first pick’s loading dock and returns to the second pick’s packing dock. Nearest idle minimizes empty driving to loading, breaking ties by longest wait. Longest idle ignores that distance.</p><p>Shortest paths use free-flow times. Cross-aisle segments cost 55% of a half-aisle, dock links 42%. One-way pick aisles alternate direction with two-way cross aisles. Closures reroute both floors for the whole shift. Stock moves to the next letter, wrapping F to A. The original docks are retained.</p></details>
 <details><summary>Queues and service times</summary><p>Each lane segment, junction, pick bay, loading point and unloading point serves one robot at a time in arrival order. Junctions take 2 seconds. Loading takes 18–28 seconds, unloading 16–26. Pick duration varies uniformly by ±22%. The shared lift serves one crossing at a time. Crossing time includes allowance for repositioning.</p><p>Two packing workers take 42–69 seconds per order after unloading. Robots are free at handoff unless due for a 105-second charge after every fifth trip. Two charging ports serve the docks. The outage removes the last robot before warm-up.</p></details>
 <details><summary>Reading the CSV files</summary><p>Orders and events describe the run selected in Simulator. In the event log, time zero is the first scored hour. Warm-up IDs run from −59 through 0. Nodes 0–5 are the front junctions from A to F, 6–11 are pick bays, 12–17 are rear junctions and 18–20 are loading docks. Node 5 connects to the lift. Resource names use floor indices 0 and 1 for ground and upper.</p><p>Fleet tests exports 64 rows covering all sizes and policies. The repeated-shift export covers 16 sizes across 20 order seeds for the selected policy.</p></details>
-<details><summary>What this can establish</summary><p>This is a discrete-event simulation with illustrative inputs. It models resource queues. The animation shows interpolated positions, with waiting robots grouped at nodes. It omits collision physics, sensing errors, breakdowns during a run, lift position and detailed battery dynamics.</p><p>Use repeated shifts to see sensitivity to the orders. Field validation requires measured robot and facility data. After the page loads, the model runs on your device. It does not connect to robots. Videos load only when you open them.</p></details>
+<details><summary>What this can establish</summary><p>This is a discrete-event simulation with illustrative inputs. It models resource queues. The animation shows interpolated positions, with waiting robots grouped at nodes. It omits collision physics, sensing errors, breakdowns during a run, lift position and detailed battery dynamics.</p><p>Use repeated shifts to see sensitivity to the orders. Field validation requires measured robot and facility data. The simulator runs on your device. The optional Learning tab reads shared results from Azure and runs training when you opt in. It does not connect to robots. Videos load only when you open them.</p></details>
 </section>
+</div>
+</section>
+<section id="learning" hidden>
+<div class="heading"><div><h1>Reinforcement learning</h1><p>Should the warehouse add a robot, keep the fleet as it is or take one out of service?</p></div>
+<button class="outline" data-go="sim">Edit the shift</button></div>
+<div class="testgrid">
+<div class="stack">
+<section class="card section result" id="planCard">
+<div class="eyebrow">Active robots · Next three shifts</div>
+<h2 class="big" id="nextPlan">Checking for a plan…</h2>
+<p id="planDetail"></p>
+<button class="primary" id="tryPlan" hidden>Replay first shift</button>
+</section>
+<section class="card section" id="evidence" hidden>
+<div class="row"><h2>Test on new orders</h2><span class="eyebrow" id="trainingCount"></span></div>
+<p class="help" id="holdout"></p>
+<table aria-label="Results on the same unseen shifts">
+<thead><tr><th scope="col">Measure</th><th scope="col">Fixed fleet</th><th scope="col">Selected plan</th></tr></thead>
+<tbody>
+<tr><th scope="row">Shifts passing</th><td id="fixedPass"></td><td id="planPass"></td></tr>
+<tr><th scope="row">On time</th><td id="fixedOnTime"></td><td id="planOnTime"></td></tr>
+<tr><th scope="row">Avg. robots</th><td id="fixedFleet"></td><td id="planFleet"></td></tr>
+<tr><th scope="row">Reward</th><td id="fixedPoints"></td><td id="planPoints"></td></tr>
+</tbody></table>
+<p class="help" id="candidateResult"></p>
+<details id="trainingLog"><summary>Which shifts trained this model?</summary><p class="help" id="sharedCount"></p></details>
+</section>
+</div>
+<div class="stack">
+<section class="card section">
+<div class="row"><h2>Your simulated shift</h2><button class="link" id="toggleOutage">Test an outage</button></div>
+<p id="trainingShift"></p><p class="help" id="trainingConfig"></p>
+<p class="help" id="disclosure">Training sends fleet size, outage, routing, dispatch, aisle closure, standard travel time and order seed to AARI’s Azure service. It saves shared learning results and recent seeds. Costs and custom timings stay on your device.</p>
+<button class="primary full" id="train" aria-describedby="disclosure" disabled>Train with this shift</button>
+<label class="optin"><input type="checkbox" id="autoTrain" autocomplete="off">Train automatically when I change settings on this page</label>
+<p role="status" id="trainingStatus"></p>
+<button class="link" id="refreshModel">Reload saved results</button>
+</section>
+<section class="card section notes">
+<h2>How the fleet learns</h2>
+<details><summary>What earns a reward?</summary><p>Each shift earns 10 points for delivering at least 228 of 240 orders within ten minutes. Subtract one point per active robot and 0.1 per late order. Each later shift counts 90% as much as the previous one. The score uses classroom points. Your dollar estimates stay separate.</p></details>
+<details><summary>What changes after training?</summary><p>For each starting setup, Q-learning estimates the value of each move based on the active fleet and shifts remaining. The simulator tries every allowed move. Each round uses your orders once unless the seed was used recently, plus two new order lists.</p><p>We compare the new plan, the last selection and the fixed fleet on the same 24 fresh shifts. A replacement must increase reward without losing passing shifts or on-time orders. When the previous plan fails against the fixed fleet, the fixed fleet becomes the reference again.</p></details>
+<details><summary>What can I test?</summary><p>Change the fleet, switch dispatch or take a robot offline. Replay uses your original orders and keeps the outage setting. Adding an active robot during an outage assumes a spare is available. This experiment sizes a simulated fleet. It does not steer physical robots.</p></details>
+</section>
+</div>
 </div>
 </section>
 <footer><div><b>AARI</b> &nbsp; / &nbsp; Simulated data &nbsp; · &nbsp; <span id="runLabel"></span></div><div><button class="link" data-dl="orders">Orders CSV ↓</button><button class="link" data-dl="events">Event log CSV ↓</button></div></footer>
