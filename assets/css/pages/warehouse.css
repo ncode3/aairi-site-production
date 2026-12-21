@@ -31,12 +31,29 @@ a.mark {text-decoration:none;color:var(--ink)}
 #notify{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 22px;border-radius:10px;z-index:99;box-shadow:0 6px 22px #13263d20;max-width:90%;width:max-content;font-size:14px}
 #manual{margin-bottom:16px}
 #shareurl{padding:10px 12px;border:1px solid var(--line);width:360px;border-radius:8px}
-dialog{background:#fff;border:0;border-radius:18px;width:min(490px,94vw);max-height:94vh;max-height:94dvh;padding:15px;color:var(--ink);margin:auto;box-shadow:0 32px 64px #1023374d}
+dialog{background:#fff;border:0;border-radius:18px;width:min(1020px,96vw);max-height:94vh;max-height:94dvh;padding:15px;color:var(--ink);margin:auto;box-shadow:0 32px 64px #1023374d}
 dialog::backdrop{background:#102337c4}
 body:has(dialog[open]){overflow:hidden}
 dialog h2{font-size:20px}
-dialog video{width:100%;height:auto;max-height:65vh;max-height:65dvh;aspect-ratio:4/5;background:var(--ink);display:block;object-fit:contain;border-radius:9px;margin:13px auto 7px}
+dialog video{width:100%;height:auto;max-height:calc(94vh - 138px);max-height:calc(94dvh - 138px);aspect-ratio:16/9;background:var(--ink);display:block;object-fit:contain;border-radius:9px;margin:13px auto 7px}
+.filmfoot,.film-links{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.film-links{gap:16px}
+.film-links a[target]{color:var(--ink)}
+@media(max-width:810px){
+ .filmfoot{display:block}
+ .film-links{border-bottom:1px solid var(--line);gap:6px}
+ dialog video{max-height:calc(94vh - 225px);max-height:calc(94dvh - 225px)}
+}
+@media(max-width:810px) and (max-height:500px){
+ .filmfoot{display:flex;align-items:start;flex-wrap:wrap;gap:0 10px}
+ .film-links{flex-wrap:wrap;gap:0 8px;border:0}
+}
+.filmfoot a,.filmfoot button{display:flex;align-items:center;min-height:42px}
 .filmfoot a{font:700 13px Inter,sans-serif;color:var(--blue);text-decoration:none}
+.filmfoot a:hover{text-decoration:underline}
+#filmtext p+p{margin-top:7px}
+@media(max-width:620px){.watch{display:none}dialog{padding:10px}.filmfoot a{font-size:12px}}
+@media(max-height:500px){dialog{padding:8px 12px}dialog video{margin:5px auto;max-height:calc(94vh - 108px);max-height:calc(94dvh - 108px)}dialog h2{font-size:16px}}
 #filmtext{font-size:13px;margin:7px 0}
 @media(max-width:1100px){.heading{flex-wrap:wrap}.heading p{max-width:580px}.stage .seed{bottom:10px;font-size:10px}.actions{gap:8px}}
 @media(max-width:940px){.heading p{max-width:none}.heading{gap:13px}.actions .outline,.actions .primary{padding:9px 13px}}
