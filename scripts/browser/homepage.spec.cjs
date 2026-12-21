@@ -95,3 +95,12 @@ test('Robotics discovery leads to the on-demand warehouse demo and simulator', a
     expect(await video.evaluate(el => el.duration)).toBeCloseTo(90, 1);
   }
 });
+
+test('warehouse demo points to YouTube if the local MP4 is unavailable', async ({ page }) => {
+  await page.route('**/assets/warehouse/walkthrough-90s.mp4', route => route.abort());
+  await page.goto('/#autonomous-navigation');
+  const demo = page.locator('#autonomous-navigation');
+  await demo.getByRole('button', { name: 'Play the 90-second warehouse demo' }).click();
+  await expect(demo.getByRole('status')).toBeVisible();
+  await expect(demo.getByRole('link', { name: 'Watch on YouTube' })).toBeVisible();
+});
