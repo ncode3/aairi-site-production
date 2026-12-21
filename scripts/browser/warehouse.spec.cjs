@@ -67,19 +67,71 @@ test('warehouse shares the public URL and loads video on demand', async ({page})
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: async data => {window.sharedLab = data.url;} });
   });
+  const videos = [];
+  page.on('request', request => {
+    if (/\.mp4$/.test(request.url())) videos.push(request.url());
+  });
   await page.goto('/warehouse.html');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
   await page.locator('#share').click();
   expect(await page.evaluate(() => window.sharedLab)).toBe(canonical);
   await expect(page.locator('#movie')).not.toHaveAttribute('src', /.+/);
-  await page.locator('#demo').click();
+  expect(videos).toEqual([]);
+  await page.getByRole('button', { name: /Watch 90s walkthrough/ }).click();
   await expect(page.locator('#clip')).toBeVisible();
-  await expect(page.locator('#movie')).toHaveAttribute('src', 'assets/video/warehouse-challenge.mp4');
-  const video = await page.request.get('/assets/video/warehouse-challenge.mp4');
+  const movie = page.locator('#movie');
+  const src = 'assets/warehouse/walkthrough-90s.mp4';
+  await expect(movie).toHaveAttribute('src', src);
+  await expect(page.locator('.filmfoot a').first()).toHaveAttribute('href', src);
+  await expect(page.getByRole('link', { name: /Watch the original 30s demo/ })).toHaveAttribute('href', 'assets/video/warehouse-challenge.mp4');
+  expect(await page.locator('#clip').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const video = await page.request.get('/' + src);
   expect(video.ok()).toBeTruthy();
   expect((await video.body()).toString('ascii', 4, 8)).toBe('ftyp');
+  // Some Chromium builds used in CI lack H.264. Verify decoded playback wherever available.
+  if (await movie.evaluate(el => el.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"') !== '')) {
+    await expect.poll(() => movie.evaluate(el => el.currentTime)).toBeGreaterThan(0);
+    const info = await movie.evaluate(el => [el.duration, el.videoWidth / el.videoHeight, el.muted]);
+    expect(info[0]).toBeCloseTo(90, 1);
+    expect(info[1]).toBeCloseTo(16 / 9);
+    expect(info[2]).toBe(false);
+  }
+  expect(videos.every(url => url.endsWith(src))).toBe(true);
   await page.locator('#readFilm').click();
   await expect(page.locator('#filmtext')).toContainText('240 orders');
   await page.locator('#closevideo').click();
   await expect(page.locator('#clip')).not.toBeVisible();
+  await expect(movie).toHaveJSProperty('paused', true);
+  await expect(page.locator('#score')).toHaveText('95.0%');
+});
+
+test('both warehouse MP4 downloads save the original video bytes', async ({page}) => {
+  const downloads = [
+    ['90s walkthrough', '/warehouse/download-walkthrough.mp4', '/assets/warehouse/walkthrough-90s.mp4', 'AARI_Warehouse_Walkthrough.mp4'],
+    ['30s demo', '/warehouse/download-demo.mp4', '/assets/video/warehouse-challenge.mp4', 'AARI_Fleet_Challenge.mp4'],
+  ];
+  // The local static server does not implement Azure route rewrites.
+  for (const [, path, asset, file] of downloads) {
+    const route = site.routes.find(r => r.route === path);
+    expect(route.rewrite).toBe(asset);
+    expect(route.headers['Content-Disposition']).toBe(`attachment; filename="${file}"`);
+    await page.route('**' + path, async request => {
+      const response = await page.request.get(asset);
+      await request.fulfill({response, headers: {...response.headers(), ...route.headers}});
+    });
+  }
+  await page.goto('/warehouse.html');
+  await page.locator('#demo').click();
+  for (const [name, path, asset, file] of downloads) {
+    const link = page.getByRole('link', {name: 'Download ' + name + ' as MP4'});
+    await expect(link).toHaveAttribute('href', path);
+    await expect(link).toHaveAttribute('download', file);
+    const ready = page.waitForEvent('download');
+    await link.click();
+    const result = await ready;
+    expect(result.suggestedFilename()).toBe(file);
+    const saved = fs.readFileSync(await result.path());
+    expect(saved.toString('ascii', 4, 8)).toBe('ftyp');
+    expect(saved.equals(fs.readFileSync('dist' + asset))).toBe(true);
+  }
 });

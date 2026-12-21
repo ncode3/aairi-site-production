@@ -240,12 +240,13 @@ $('demo').onclick=()=>{
  pause();
  clip.showModal();
  if(!movie.hasAttribute('src')){
-  movie.poster='assets/warehouse/poster.jpg';
+  movie.poster='assets/warehouse/walkthrough-poster.jpg';
   movie.src=movie.dataset.src;
  }
  movie.currentTime=0;
  movie.play().catch(()=>{ /* Native controls remain available. */ });
 };
+for(const link of all('.filmfoot a[target]'))link.addEventListener('click',()=>movie.pause());
 $('closevideo').onclick=()=>clip.close();
 clip.addEventListener('close',()=>{movie.pause();$('filmtext').hidden=true;$('readFilm').setAttribute('aria-expanded','false');str('readFilm','Read summary')});
 clip.addEventListener('click',e=>{

@@ -30,7 +30,7 @@
 <main class="wrap">
 <section id="sim">
 <div class="heading"><div><h1>Warehouse fleet lab</h1><p>Can your robots get <b>95%</b> of orders back to packing within <b>10 minutes</b> at <b>60 orders an hour</b>?</p></div><div class="actions">
-<button id="demo" class="outline" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 2 18 10 4 18Z"/></svg>Watch 30s demo</button>
+<button id="demo" class="outline" aria-haspopup="dialog" aria-label="Watch 90s walkthrough with narration"><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 2 18 10 4 18Z"/></svg><span><span class="watch">Watch </span>90s walkthrough</span></button>
 <button id="share" class="primary"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Share lab</button>
 </div></div>
 <div id="manual" hidden><label for="shareurl">Copy this link</label> <input id="shareurl" type="url" readonly value="https://atlanta-robotics.org/warehouse"></div>
@@ -112,19 +112,34 @@
 <details><summary>Routes and dispatch</summary><p>Orders queue in release order. Three ground docks serve aisle pairs A/B, C/D and E/F. A robot travels from its last dock to the first pick’s loading dock and returns to the second pick’s packing dock. Nearest idle minimizes empty driving to loading, breaking ties by longest wait. Longest idle ignores that distance.</p><p>Shortest paths use free-flow times. Cross-aisle segments cost 55% of a half-aisle, dock links 42%. One-way pick aisles alternate direction with two-way cross aisles. Closures reroute both floors for the whole shift. Stock moves to the next letter, wrapping F to A. The original docks are retained.</p></details>
 <details><summary>Queues and service times</summary><p>Each lane segment, junction, pick bay, loading point and unloading point serves one robot at a time in arrival order. Junctions take 2 seconds. Loading takes 18–28 seconds, unloading 16–26. Pick duration varies uniformly by ±22%. The shared lift serves one crossing at a time. Crossing time includes allowance for repositioning.</p><p>Two packing workers take 42–69 seconds per order after unloading. Robots are free at handoff unless due for a 105-second charge after every fifth trip. Two charging ports serve the docks. The outage removes the last robot before warm-up.</p></details>
 <details><summary>Reading the CSV files</summary><p>Orders and events describe the run selected in Simulator. In the event log, time zero is the first scored hour. Warm-up IDs run from −59 through 0. Nodes 0–5 are the front junctions from A to F, 6–11 are pick bays, 12–17 are rear junctions and 18–20 are loading docks. Node 5 connects to the lift. Resource names use floor indices 0 and 1 for ground and upper.</p><p>Fleet tests exports 64 rows covering all sizes and policies. The repeated-shift export covers 16 sizes across 20 order seeds for the selected policy.</p></details>
-<details><summary>What this can establish</summary><p>This is a discrete-event simulation with illustrative inputs. It models resource queues. The animation shows interpolated positions, with waiting robots grouped at nodes. It omits collision physics, sensing errors, breakdowns during a run, lift position and detailed battery dynamics.</p><p>Use repeated shifts to see sensitivity to the orders. Field validation requires measured robot and facility data. After the page loads, the model runs on your device. It does not connect to robots. The optional video streams when you open it.</p></details>
+<details><summary>What this can establish</summary><p>This is a discrete-event simulation with illustrative inputs. It models resource queues. The animation shows interpolated positions, with waiting robots grouped at nodes. It omits collision physics, sensing errors, breakdowns during a run, lift position and detailed battery dynamics.</p><p>Use repeated shifts to see sensitivity to the orders. Field validation requires measured robot and facility data. After the page loads, the model runs on your device. It does not connect to robots. Videos load only when you open them.</p></details>
 </section>
 </div>
 </section>
 <footer><div><b>AARI</b> &nbsp; / &nbsp; Simulated data &nbsp; · &nbsp; <span id="runLabel"></span></div><div><button class="link" data-dl="orders">Orders CSV ↓</button><button class="link" data-dl="events">Event log CSV ↓</button></div></footer>
 </main>
-<noscript>Enable JavaScript to run the simulation, or <a href="assets/video/warehouse-challenge.mp4">watch the 30-second demo</a>.</noscript>
+<noscript>Enable JavaScript to run the simulation, or watch the <a href="assets/warehouse/walkthrough-90s.mp4">90-second narrated walkthrough</a> or the <a href="assets/video/warehouse-challenge.mp4">30-second demo</a>.</noscript>
 <dialog id="clip" aria-labelledby="clipTitle">
 <div class="row"><h2 id="clipTitle">Can 10 robots beat 14?</h2>
-<button id="closevideo" class="outline" aria-label="Close demo">Close</button></div>
-<video id="movie" controls playsinline preload="none" width="864" height="1080" data-src="assets/video/warehouse-challenge.mp4" aria-label="Fleet challenge, a 30-second simulation with music and on-screen text"></video>
-<div class="row filmfoot"><a href="assets/video/warehouse-challenge.mp4">Open video</a><button class="link" id="readFilm" aria-expanded="false" aria-controls="filmtext">Read summary</button></div>
-<p id="filmtext" hidden>The trial simulates 240 orders at 60 an hour with two picks per order. Fourteen robots using longest-idle dispatch return 223 in time. Ten using nearest-idle dispatch return 228, meeting the 95% target. All 12 late orders in that run use the upper floor. Across 20 simulated shifts with nearest-idle dispatch, 10 robots pass 16 times, 11 pass 19 times and 12 pass every time. Changing the assumed half-aisle time from 18 to 19 seconds scales the driving times and raises the minimum for the original shift from 10 to 12.</p>
+<button id="closevideo" class="outline" aria-label="Close walkthrough">Close</button></div>
+<video id="movie" controls playsinline preload="none" width="1920" height="1080" data-src="assets/warehouse/walkthrough-90s.mp4" aria-label="90-second narrated warehouse walkthrough with on-screen captions"></video>
+<div class="filmfoot">
+<div class="film-links">
+<a href="assets/warehouse/walkthrough-90s.mp4" target="_blank" rel="noopener" aria-label="Open the 90s walkthrough in a separate tab">90s walkthrough ↗</a>
+<a href="/warehouse/download-walkthrough.mp4" download="AARI_Warehouse_Walkthrough.mp4" aria-label="Download 90s walkthrough as MP4">Download MP4 ↓</a>
+</div>
+<div class="film-links">
+<a href="assets/video/warehouse-challenge.mp4" target="_blank" rel="noopener" aria-label="Watch the original 30s demo in a separate tab">30s demo ↗</a>
+<a href="/warehouse/download-demo.mp4" download="AARI_Fleet_Challenge.mp4" aria-label="Download 30s demo as MP4">Download MP4 ↓</a>
+</div>
+<button class="link" id="readFilm" aria-expanded="false" aria-controls="filmtext">Read summary</button>
+</div>
+<div id="filmtext" hidden>
+<p>Can a change in dispatch save the cost of four robots? In this simulated shift, the target is to get 228 of 240 orders back to packing in ten minutes or less.</p>
+<p>Fourteen robots using longest-idle dispatch get 223 orders back on time (92.9%). Ten using nearest-idle get 228 (95%). The rule matters. With nearest-idle, the same 14 robots get 235 back on time (97.9%).</p>
+<p>Take one of the ten robots offline and the result falls to 90.4%. Across 20 simulated shifts with nearest-idle dispatch, ten robots pass 16 times, eleven pass 19 times and twelve pass all 20.</p>
+<p>Increase half-aisle travel from 18 to 19 seconds and the minimum fleet on the original shift rises from ten to twelve. In the proposed Morehouse robotics minor, students would time an MBot, correct the model and defend a purchase decision.</p>
+</div>
 </dialog>
 <div role="status" id="notify" hidden></div>
 </body></html>

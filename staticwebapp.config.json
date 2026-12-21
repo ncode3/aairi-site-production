@@ -5,6 +5,20 @@
       "rewrite": "/warehouse.html"
     },
     {
+      "route": "/warehouse/download-walkthrough.mp4",
+      "rewrite": "/assets/warehouse/walkthrough-90s.mp4",
+      "headers": {
+        "Content-Disposition": "attachment; filename=\"AARI_Warehouse_Walkthrough.mp4\""
+      }
+    },
+    {
+      "route": "/warehouse/download-demo.mp4",
+      "rewrite": "/assets/video/warehouse-challenge.mp4",
+      "headers": {
+        "Content-Disposition": "attachment; filename=\"AARI_Fleet_Challenge.mp4\""
+      }
+    },
+    {
       "route": "/apply",
       "rewrite": "/apply.html"
     },
