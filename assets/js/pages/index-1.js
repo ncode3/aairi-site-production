@@ -1,5 +1,21 @@
 window.lucide?.createIcons();
 
+        // Keep native controls if the page script is unavailable or playback has already started.
+        const warehouseDemo = document.getElementById('warehouse-demo');
+        const playWarehouseDemo = document.getElementById('play-warehouse-demo');
+        if (warehouseDemo && playWarehouseDemo && warehouseDemo.paused && !warehouseDemo.currentTime) {
+            playWarehouseDemo.addEventListener('click', () => {
+                playWarehouseDemo.hidden = true;
+                warehouseDemo.controls = true;
+                warehouseDemo.focus({ preventScroll: true });
+                warehouseDemo.play().catch(error => {
+                    if (error.name !== 'AbortError') document.getElementById('warehouse-demo-error').hidden = false;
+                });
+            }, { once: true });
+            warehouseDemo.controls = false;
+            playWarehouseDemo.hidden = false;
+        }
+
         const mobileToggle = document.getElementById('mobile-toggle');
         const mobileMenu = document.getElementById('mobile-menu');
         mobileToggle?.addEventListener('click', () => {
