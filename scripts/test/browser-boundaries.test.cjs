@@ -44,10 +44,20 @@ test('script policy rejects inline execution and remote dependencies', () => {
   assert.equal(config.routes.some(route => route.route === '/api/impact'), false);
 });
 
-test('student form and application fallback survive the build', () => {
+test('closed student intake stays closed and hackathon registration remains available after build', () => {
   const html = fs.readFileSync(path.join(dist, 'apply.html'), 'utf8');
-  assert.match(html, /<iframe[^>]*src="https:\/\/form.jotform.com\/262534604751052"/);
-  assert.match(html, /<a[^>]*href="https:\/\/form.jotform.com\/262534604751052"/);
+  assert.match(html, /Fall 2026 applications are closed/);
+  const pages = fs.readdirSync(dist).filter(name => name.endsWith('.html'));
+  for (const name of pages) {
+    const page = fs.readFileSync(path.join(dist, name), 'utf8');
+    assert.doesNotMatch(page, /262534604751052/, `${name}: stale student intake`);
+  }
+  const events = fs.readFileSync(path.join(dist, 'events.html'), 'utf8');
+  assert.match(events, /https:\/\/form\.jotform\.com\/263364834752060/);
+  const partners = fs.readFileSync(path.join(dist, 'partners.html'), 'utf8');
+  assert.match(partners, /Summer 2026 sponsorship offers have concluded/);
+  assert.doesNotMatch(partners, /Discuss This Tier/);
+  assert.match(partners, /2026 Grant Partner/);
   for (const name of ['README.md', 'infra', '.github', 'api', 'config', 'node_modules']) {
     assert.equal(fs.existsSync(path.join(dist, name)), false);
   }
