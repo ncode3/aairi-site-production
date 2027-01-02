@@ -104,3 +104,29 @@ test('warehouse demo points to YouTube if the local MP4 is unavailable', async (
   await expect(demo.getByRole('status')).toBeVisible();
   await expect(demo.getByRole('link', { name: 'Watch on YouTube' })).toBeVisible();
 });
+
+test('employers can watch the captioned film and start a paid internship inquiry', async ({ page }) => {
+  await page.goto('/?utm_source=linkedin&utm_campaign=summer_2027#internships');
+  const film = page.locator('#mission #internships video');
+  await expect(film).toHaveAttribute('poster', 'images/aari-action/aari-paid-internships-2027.jpg');
+  await expect(film.locator('source')).toHaveAttribute('src', 'assets/video/aari-paid-internships-2027.mp4');
+  await expect(film.locator('track[kind="captions"][srclang="en"]')).toHaveAttribute('src', 'assets/video/aari-paid-internships-2027.en.vtt');
+  await expect(film).toHaveJSProperty('controls', true);
+  await expect(film).toHaveJSProperty('playsInline', true);
+  await expect(film).toHaveJSProperty('preload', 'none');
+  await expect(film).toHaveJSProperty('autoplay', false);
+  await page.locator('#internships summary').click();
+  await expect(page.locator('#internships details div')).toContainText('Paid internships over the summer');
+  await page.locator('#internships summary').click();
+  const host = page.getByRole('link', { name: 'Host a paid intern this summer' });
+  await host.click();
+  await expect(page).toHaveURL(/#partnership-form$/);
+  const form = page.locator('#partnership-form');
+  await expect(form.locator('[name="inquiry_type"]')).toHaveValue('Partnership');
+  await expect(form.locator('[name="utm_source"]')).toHaveValue('linkedin');
+  const reason = form.locator('[name="reason_for_inquiry"]');
+  await expect(reason).toHaveValue('Host a paid AARI intern in summer 2027');
+  await reason.fill('Our own project');
+  await host.click();
+  await expect(reason).toHaveValue('Our own project');
+});

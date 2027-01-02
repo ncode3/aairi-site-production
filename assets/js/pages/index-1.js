@@ -543,3 +543,14 @@ window.lucide?.createIcons();
         };
         loadHomepageEvents();
         installSecureIntakeForms();
+
+        // The anchor still takes employers to the form if JavaScript is unavailable.
+        document.getElementById('host-intern')?.addEventListener('click', (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const fields = document.getElementById('partnership-form')?.elements;
+            const type = fields?.namedItem('inquiry_type');
+            const reason = fields?.namedItem('reason_for_inquiry');
+            if (!type || !reason || reason.value || (type.value && type.value !== 'Partnership')) return;
+            type.value = 'Partnership';
+            reason.value = 'Host a paid AARI intern in summer 2027';
+        });
